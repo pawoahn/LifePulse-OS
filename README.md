@@ -16,7 +16,7 @@
 - An unsigned `.ipa` can also be built from source using macOS with Xcode or a cloud CI service like Codemagic (see the developer section at the bottom).
 
 ### Web App (Android, iPhone & Desktop)
-**[Open Live Web App](YOUR_VERCEL_URL_HERE)**
+**[Open Live Web App](https://lifepulse-os-liard.vercel.app)**
 
 - **Android Chrome:** Open the link → Menu (`⋮`) → **Add to Home screen**.
 - **iPhone / iPad Safari:** Open the link → **Share** → **Add to Home Screen**.
