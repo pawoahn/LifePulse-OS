@@ -5,6 +5,9 @@ on:
   push:
     branches: [ main ]
 
+permissions:
+  contents: write
+
 jobs:
   build-apk:
     runs-on: ubuntu-latest
@@ -40,3 +43,19 @@ jobs:
         with:
           name: LifePulse-OS-Debug-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Publish APK to GitHub Release (latest)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: LifePulse OS (Latest Android APK)
+          body: |
+            Latest Android debug APK build of **LifePulse OS**, automatically built from `main`.
+
+            ### How to Install on Android
+            1. Download **`app-debug.apk`** from the **Assets** section below.
+            2. Tap the downloaded file on your Android device and allow **Install unknown apps** if prompted.
+          files: android/app/build/outputs/apk/debug/app-debug.apk
+          make_latest: "true"
+          draft: false
+          prerelease: false
