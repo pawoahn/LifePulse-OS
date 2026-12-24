@@ -1,0 +1,6 @@
+{
+  "appId": "com.pk.lifepulseos",
+  "appName": "LifePulse OS",
+  "webDir": "www",
+  "bundledWebRuntime": false
+}

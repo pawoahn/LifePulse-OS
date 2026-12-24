@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="LifePulse OS" />
+  <link rel="manifest" href="manifest.json" />
+  <title>LifePulse OS — Personal Assistant</title>
+  <style>
+    :root {
+      --bg: #0b1120; --surface: #131c31; --surface2: #1e293b; --border: #2a3a54;
+      --text: #f1f5f9; --muted: #94a3b8; --accent: #38bdf8; --accent2: #818cf8;
+      --green: #34d399; --amber: #fbbf24; --red: #f87171;
+    }
+    body.light {
+      --bg: #f1f5f9; --surface: #ffffff; --surface2: #e2e8f0; --border: #cbd5e1;
+      --text: #0f172a; --muted: #475569; --accent: #0284c7; --accent2: #4f46e5;
+      --green: #059669; --amber: #d97706; --red: #dc2626;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding-bottom: 84px; min-height: 100vh; }
+    header { position: sticky; top: 0; z-index: 20; background: var(--surface); border-bottom: 1px solid var(--border); padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; }
+    header h1 { font-size: 1.1rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .badge { font-size: 0.7rem; background: rgba(56,189,248,0.15); color: var(--accent); padding: 2px 8px; border-radius: 999px; font-weight: 600; }
+    main { max-width: 720px; margin: 0 auto; padding: 16px; }
+    .tab { display: none; }
+    .tab.active { display: block; }
+    .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 16px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+    .stat-label { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .stat-val { font-size: 1.35rem; font-weight: 700; margin-top: 4px; }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .btn { background: var(--accent); color: #0b1120; border: none; padding: 8px 14px; border-radius: 10px; font-weight: 600; font-size: 0.85rem; cursor: pointer; }
+    .btn-ghost { background: var(--surface2); color: var(--text); border: 1px solid var(--border); padding: 7px 12px; border-radius: 10px; font-size: 0.8rem; cursor: pointer; }
+    .btn-green { background: var(--green); color: #0b1120; border: none; padding: 6px 10px; border-radius: 8px; font-size: 0.78rem; font-weight: 600; cursor: pointer; }
+    .btn-red { background: rgba(248,113,113,0.15); color: var(--red); border: 1px solid rgba(248,113,113,0.3); padding: 6px 10px; border-radius: 8px; font-size: 0.78rem; cursor: pointer; }
+    input, select, textarea { width: 100%; background: var(--surface2); color: var(--text); border: 1px solid var(--border); border-radius: 10px; padding: 9px 11px; font-size: 0.9rem; margin-top: 6px; margin-bottom: 10px; }
+    label { font-size: 0.78rem; color: var(--muted); font-weight: 600; }
+    .progress-bar { width: 100%; height: 8px; background: var(--surface2); border-radius: 999px; overflow: hidden; margin-top: 8px; }
+    .progress-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2)); border-radius: 999px; transition: width 0.25s; }
+    .nav { position: fixed; bottom: 0; left: 0; right: 0; background: var(--surface); border-top: 1px solid var(--border); display: flex; justify-content: space-around; padding: 8px 4px 12px; z-index: 30; }
+    .nav button { background: none; border: none; color: var(--muted); font-size: 0.7rem; display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; padding: 4px 10px; border-radius: 10px; }
+    .nav button.active { color: var(--accent); background: rgba(56,189,248,0.12); font-weight: 600; }
+    .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.72); z-index: 50; display: none; align-items: center; justify-content: center; padding: 16px; }
+    .modal-bg.open { display: flex; }
+    .modal { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; max-width: 440px; width: 100%; padding: 20px; }
+    .muted { color: var(--muted); font-size: 0.82rem; }
+    .pill { display: inline-block; font-size: 0.7rem; padding: 2px 8px; border-radius: 999px; background: var(--surface2); color: var(--muted); margin-right: 4px; }
+    .pill.green { background: rgba(52,211,153,0.15); color: var(--green); }
+    .pill.amber { background: rgba(251,191,36,0.15); color: var(--amber); }
+    .pill.red { background: rgba(248,113,113,0.15); color: var(--red); }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>LifePulse OS <span class="badge">v2 Offline</span></h1>
+    <div style="display:flex; gap:6px;">
+      <button class="btn-ghost" onclick="openTutorial()">Guide</button>
+      <button class="btn-ghost" onclick="toggleTheme()">Theme</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- HOME / BRIEFING -->
+    <section id="tab-home" class="tab active">
+      <div class="grid">
+        <div class="card"><div class="stat-label">Active Goals</div><div class="stat-val" id="stat-goals">0</div></div>
+        <div class="card"><div class="stat-label">Monthly EMI</div><div class="stat-val" id="stat-emi">0</div></div>
+        <div class="card"><div class="stat-label">Owed to Me</div><div class="stat-val" style="color:var(--green)" id="stat-lent">0</div></div>
+        <div class="card"><div class="stat-label">Monthly Bills</div><div class="stat-val" style="color:var(--amber)" id="stat-bills">0</div></div>
+      </div>
+      <div class="card">
+        <div class="row"><h3>Today's Focus Goals</h3><button class="btn-ghost" onclick="switchTab('goals')">View All</button></div>
+        <div id="home-goals" style="margin-top:10px;"></div>
+      </div>
+      <div class="card">
+        <div class="row"><h3>Quick Scratchpad</h3><button class="btn-ghost" onclick="saveNote()">Save Note</button></div>
+        <textarea id="quick-note" rows="3" placeholder="Jot down thoughts, UPI IDs, or quick reminders..."></textarea>
+        <div id="notes-list"></div>
+      </div>
+    </section>
+
+    <!-- GOALS -->
+    <section id="tab-goals" class="tab">
+      <div class="card">
+        <h3>Add New Goal / Habit</h3>
+        <input id="g-title" placeholder="e.g., Publish 4 AI Reels on @pkdecodes" />
+        <div class="row">
+          <input id="g-target" type="number" placeholder="Target (e.g., 4)" />
+          <input id="g-unit" placeholder="Unit (e.g., videos, hrs)" />
+        </div>
+        <button class="btn" onclick="addGoal()">+ Add Goal</button>
+      </div>
+      <div id="goals-list"></div>
+    </section>
+
+    <!-- EMIs & DEBT -->
+    <section id="tab-emi" class="tab">
+      <div class="card">
+        <h3>Add Loan / EMI (Auto-Amortization)</h3>
+        <input id="e-name" placeholder="Loan Name (e.g., EV Car Loan)" />
+        <div class="row">
+          <input id="e-principal" type="number" placeholder="Principal" />
+          <input id="e-rate" type="number" step="0.1" placeholder="Interest % / yr" />
+        </div>
+        <div class="row">
+          <input id="e-months" type="number" placeholder="Tenure (months)" />
+          <input id="e-paid" type="number" placeholder="EMIs Paid" value="0" />
+        </div>
+        <button class="btn" onclick="addEmi()">+ Add Loan / EMI</button>
+      </div>
+      <div id="emi-list"></div>
+    </section>
+
+    <!-- LENT / REMINDERS -->
+    <section id="tab-lent" class="tab">
+      <div class="card">
+        <h3>Money Owed to Me (Lent Ledger)</h3>
+        <input id="l-name" placeholder="Person Name" />
+        <div class="row">
+          <input id="l-amount" type="number" placeholder="Amount" />
+          <input id="l-phone" placeholder="Phone (optional)" />
+        </div>
+        <input id="l-note" placeholder="Reason / Due Date (e.g., Dinner split, due 5th)" />
+        <button class="btn" onclick="addLent()">+ Add Lent Record</button>
+      </div>
+      <div id="lent-list"></div>
+    </section>
+
+    <!-- MORE / SETTINGS -->
+    <section id="tab-more" class="tab">
+      <div class="card">
+        <h3>Recurring Bills & Subscriptions</h3>
+        <div class="row">
+          <input id="b-name" placeholder="Bill name (e.g., JioFiber)" />
+          <input id="b-amt" type="number" placeholder="Amount" />
+        </div>
+        <button class="btn" onclick="addBill()">+ Add Bill</button>
+        <div id="bills-list" style="margin-top:10px;"></div>
+      </div>
+
+      <div class="card">
+        <h3>Preferences & Backup</h3>
+        <label>Default Currency</label>
+        <select id="set-currency" onchange="changeCurrency(this.value)">
+          <option value="INR">INR (₹) — Indian Lakhs/Crores</option>
+          <option value="USD">USD ($)</option>
+          <option value="EUR">EUR (€)</option>
+          <option value="GBP">GBP (£)</option>
+          <option value="AED">AED (د.إ)</option>
+        </select>
+        <label>Your UPI ID (auto-added to WhatsApp/SMS reminders)</label>
+        <input id="set-upi" placeholder="example@okaxis" onchange="saveSettings()" />
+        <label>Local 4-Digit PIN Lock (leave blank to disable)</label>
+        <input id="set-pin" type="password" maxlength="4" placeholder="e.g., 1234" onchange="saveSettings()" />
+        <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:8px;">
+          <button class="btn" onclick="exportData()">Export JSON Backup</button>
+          <label class="btn-ghost" style="margin:0; cursor:pointer; display:inline-block;">
+            Import JSON <input type="file" accept=".json" style="display:none" onchange="importData(event)" />
+          </label>
+          <button class="btn-red" onclick="clearData()">Reset All Data</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="nav">
+    <button class="active" data-tab="home" onclick="switchTab('home')"><span>🏠</span>Home</button>
+    <button data-tab="goals" onclick="switchTab('goals')"><span>🎯</span>Goals</button>
+    <button data-tab="emi" onclick="switchTab('emi')"><span>🏦</span>EMIs</button>
+    <button data-tab="lent" onclick="switchTab('lent')"><span>💸</span>Lent</button>
+    <button data-tab="more" onclick="switchTab('more')"><span>⚙️</span>More</button>
+  </nav>
+
+  <!-- TUTORIAL MODAL -->
+  <div id="tutorial-modal" class="modal-bg">
+    <div class="modal">
+      <h2 id="tut-title">Welcome to LifePulse OS</h2>
+      <p id="tut-body" class="muted" style="margin:12px 0; line-height:1.5;"></p>
+      <div class="row">
+        <button class="btn-ghost" onclick="closeTutorial()">Skip</button>
+        <button class="btn" onclick="nextTutorial()">Next</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PIN MODAL -->
+  <div id="pin-modal" class="modal-bg">
+    <div class="modal" style="text-align:center;">
+      <h2>Enter 4-Digit PIN</h2>
+      <input id="pin-entry" type="password" maxlength="4" style="text-align:center; font-size:1.4rem; letter-spacing:0.4em;" />
+      <button class="btn" style="width:100%;" onclick="checkPin()">Unlock</button>
+      <p id="pin-err" style="color:var(--red); font-size:0.8rem; margin-top:8px;"></p>
+    </div>
+  </div>
+
+  <script>
+    const KEY = 'lifepulse_os_v2';
+    const DEFAULT_STATE = {
+      schemaVersion: 2,
+      settings: { currency: 'INR', upi: '', pin: '', theme: 'dark', tutorialSeen: false },
+      goals: [
+        { id: 1, title: 'Publish AI Reels (@pkdecodes)', current: 2, target: 4, unit: 'videos' },
+        { id: 2, title: 'Complete AWS CLF-C02 Modules', current: 3, target: 10, unit: 'modules' }
+      ],
+      emis: [
+        { id: 1, name: 'Sample EV Loan', principal: 800000, rate: 9.0, months: 60, paid: 12 }
+      ],
+      lent: [
+        { id: 1, name: 'Friend (Sample)', amount: 2500, phone: '', note: 'Weekend trip split', settled: false }
+      ],
+      bills: [
+        { id: 1, name: 'JioFiber Broadband', amount: 999 }
+      ],
+      notes: ['Export JSON backup before upgrading to a new version of LifePulse OS.']
+    };
+
+    let state = JSON.parse(localStorage.getItem(KEY) || 'null') || structuredClone(DEFAULT_STATE);
+
+    function save() { localStorage.setItem(KEY, JSON.stringify(state)); render(); }
+    function fmt(n) {
+      const c = state.settings.currency || 'INR';
+      const loc = c === 'INR' ? 'en-IN' : 'en-US';
+      return new Intl.NumberFormat(loc, { style: 'currency', currency: c, maximumFractionDigits: 0 }).format(n || 0);
+    }
+    function calcEMI(P, annualRate, n) {
+      const r = annualRate / 12 / 100;
+      if (r === 0) return P / n;
+      return P * r * Math.pow(1 + r, n) / (Math.pow(1 + r, n) - 1);
+    }
+    function switchTab(id) {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.getElementById('tab-' + id).classList.add('active');
+      document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('active', b.dataset.tab === id));
+    }
+    function toggleTheme() {
+      state.settings.theme = state.settings.theme === 'dark' ? 'light' : 'dark';
+      document.body.classList.toggle('light', state.settings.theme === 'light');
+      save();
+    }
+    function addGoal() {
+      const title = document.getElementById('g-title').value.trim();
+      const target = Number(document.getElementById('g-target').value) || 1;
+      const unit = document.getElementById('g-unit').value.trim() || 'steps';
+      if (!title) return;
+      state.goals.push({ id: Date.now(), title, current: 0, target, unit });
+      document.getElementById('g-title').value = '';
+      save();
+    }
+    function incGoal(id, d) {
+      const g = state.goals.find(x => x.id === id);
+      if (g) { g.current = Math.max(0, Math.min(g.target, g.current + d)); save(); }
+    }
+    function delGoal(id) { state.goals = state.goals.filter(x => x.id !== id); save(); }
+    function addEmi() {
+      const name = document.getElementById('e-name').value.trim();
+      const principal = Number(document.getElementById('e-principal').value);
+      const rate = Number(document.getElementById('e-rate').value);
+      const months = Number(document.getElementById('e-months').value);
+      const paid = Number(document.getElementById('e-paid').value) || 0;
+      if (!name || !principal || !months) return;
+      state.emis.push({ id: Date.now(), name, principal, rate, months, paid });
+      document.getElementById('e-name').value = '';
+      save();
+    }
+    function payEmi(id) {
+      const e = state.emis.find(x => x.id === id);
+      if (e && e.paid < e.months) { e.paid += 1; save(); }
+    }
+    function delEmi(id) { state.emis = state.emis.filter(x => x.id !== id); save(); }
+    function addLent() {
+      const name = document.getElementById('l-name').value.trim();
+      const amount = Number(document.getElementById('l-amount').value);
+      const phone = document.getElementById('l-phone').value.trim();
+      const note = document.getElementById('l-note').value.trim();
+      if (!name || !amount) return;
+      state.lent.push({ id: Date.now(), name, amount, phone, note, settled: false });
+      document.getElementById('l-name').value = '';
+      document.getElementById('l-amount').value = '';
+      save();
+    }
+    function toggleLent(id) {
+      const l = state.lent.find(x => x.id === id);
+      if (l) { l.settled = !l.settled; save(); }
+    }
+    function remindWhatsApp(id) {
+      const l = state.lent.find(x => x.id === id);
+      if (!l) return;
+      const upi = state.settings.upi ? `\nUPI ID: ${state.settings.upi}` : '';
+      const msg = encodeURIComponent(`Hi ${l.name}, gentle reminder for ${fmt(l.amount)}${l.note ? ' (' + l.note + ')' : ''}.${upi}\nThanks!`);
+      const ph = l.phone ? l.phone.replace(/\D/g, '') : '';
+      window.open(`https://wa.me/${ph}?text=${msg}`, '_blank');
+    }
+    function addBill() {
+      const name = document.getElementById('b-name').value.trim();
+      const amount = Number(document.getElementById('b-amt').value);
+      if (!name || !amount) return;
+      state.bills.push({ id: Date.now(), name, amount });
+      document.getElementById('b-name').value = '';
+      document.getElementById('b-amt').value = '';
+      save();
+    }
+    function saveNote() {
+      const v = document.getElementById('quick-note').value.trim();
+      if (!v) return;
+      state.notes.unshift(v);
+      document.getElementById('quick-note').value = '';
+      save();
+    }
+    function changeCurrency(c) { state.settings.currency = c; save(); }
+    function saveSettings() {
+      state.settings.upi = document.getElementById('set-upi').value.trim();
+      state.settings.pin = document.getElementById('set-pin').value.trim();
+      save();
+    }
+    function exportData() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `lifepulse-backup-${new Date().toISOString().slice(0,10)}.json`;
+      a.click();
+    }
+    function importData(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (parsed && parsed.goals) { state = parsed; save(); alert('Backup loaded successfully!'); }
+        } catch { alert('Invalid JSON backup file.'); }
+      };
+      reader.readAsText(file);
+    }
+    function clearData() {
+      if (confirm('Clear all data and restore sample entries?')) {
+        state = structuredClone(DEFAULT_STATE);
+        save();
+      }
+    }
+
+    const tutSteps = [
+      ['1. Offline & Zero Sign-Up', 'Everything stays privately in your browser/device storage. No accounts, no cloud tracking.'],
+      ['2. Dynamic Currency & Goals', 'Track habits, study targets, and content goals with one-tap progress increments.'],
+      ['3. Auto-Amortization EMIs', 'Enter principal, interest rate, and tenure to auto-calculate monthly EMI and remaining months.'],
+      ['4. WhatsApp Payment Reminders', 'Track money owed to you and tap Remind to launch a pre-filled WhatsApp message with your UPI ID.'],
+      ['5. Future-Proof Backups', 'Whenever you upgrade the app, go to More → Export JSON Backup and Import it into the new version.']
+    ];
+    let tutIdx = 0;
+    function openTutorial() { tutIdx = 0; showTut(); document.getElementById('tutorial-modal').classList.add('open'); }
+    function showTut() {
+      document.getElementById('tut-title').textContent = tutSteps[tutIdx][0];
+      document.getElementById('tut-body').textContent = tutSteps[tutIdx][1];
+    }
+    function nextTutorial() {
+      tutIdx++;
+      if (tutIdx >= tutSteps.length) return closeTutorial();
+      showTut();
+    }
+    function closeTutorial() {
+      document.getElementById('tutorial-modal').classList.remove('open');
+      state.settings.tutorialSeen = true; save();
+    }
+    function checkPin() {
+      if (document.getElementById('pin-entry').value === state.settings.pin) {
+        document.getElementById('pin-modal').classList.remove('open');
+      } else {
+        document.getElementById('pin-err').textContent = 'Incorrect PIN';
+      }
+    }
+
+    function render() {
+      document.body.classList.toggle('light', state.settings.theme === 'light');
+      document.getElementById('set-currency').value = state.settings.currency || 'INR';
+      document.getElementById('set-upi').value = state.settings.upi || '';
+      document.getElementById('set-pin').value = state.settings.pin || '';
+
+      const totalEmi = state.emis.reduce((s, e) => s + (e.paid < e.months ? calcEMI(e.principal, e.rate, e.months) : 0), 0);
+      const totalLent = state.lent.filter(l => !l.settled).reduce((s, l) => s + l.amount, 0);
+      const totalBills = state.bills.reduce((s, b) => s + b.amount, 0);
+
+      document.getElementById('stat-goals').textContent = state.goals.length;
+      document.getElementById('stat-emi').textContent = fmt(totalEmi);
+      document.getElementById('stat-lent').textContent = fmt(totalLent);
+      document.getElementById('stat-bills').textContent = fmt(totalBills);
+
+      document.getElementById('home-goals').innerHTML = state.goals.slice(0, 3).map(g => {
+        const pct = Math.round((g.current / g.target) * 100);
+        return `<div style="margin-bottom:10px;"><div class="row"><span>${g.title}</span><span class="muted">${g.current}/${g.target} ${g.unit}</span></div><div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div></div>`;
+      }).join('') || '<p class="muted">No goals yet.</p>';
+
+      document.getElementById('goals-list').innerHTML = state.goals.map(g => {
+        const pct = Math.round((g.current / g.target) * 100);
+        return `<div class="card"><div class="row"><strong>${g.title}</strong><span class="pill green">${pct}%</span></div><div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div><div class="row" style="margin-top:10px;"><span class="muted">${g.current} / ${g.target} ${g.unit}</span><div style="display:flex;gap:6px;"><button class="btn-green" onclick="incGoal(${g.id},1)">+1</button><button class="btn-ghost" onclick="incGoal(${g.id},-1)">-1</button><button class="btn-red" onclick="delGoal(${g.id})">Del</button></div></div></div>`;
+      }).join('');
+
+      document.getElementById('emi-list').innerHTML = state.emis.map(e => {
+        const emi = calcEMI(e.principal, e.rate, e.months);
+        const rem = Math.max(0, e.months - e.paid);
+        return `<div class="card"><div class="row"><strong>${e.name}</strong><span class="pill amber">${rem} mos left</span></div><p class="muted" style="margin-top:4px;">Monthly EMI: <strong style="color:var(--text)">${fmt(emi)}</strong> • ${e.rate}% p.a.</p><div class="row" style="margin-top:10px;"><span class="muted">Paid ${e.paid} / ${e.months}</span><div style="display:flex;gap:6px;"><button class="btn-green" onclick="payEmi(${e.id})">Mark Paid</button><button class="btn-red" onclick="delEmi(${e.id})">Del</button></div></div></div>`;
+      }).join('');
+
+      document.getElementById('lent-list').innerHTML = state.lent.map(l => {
+        return `<div class="card"><div class="row"><strong>${l.name}</strong><span class="pill ${l.settled ? 'green' : 'red'}">${l.settled ? 'Settled' : fmt(l.amount)}</span></div><p class="muted" style="margin:4px 0 8px;">${l.note || 'No note'}</p><div style="display:flex;gap:6px;"><button class="btn" onclick="remindWhatsApp(${l.id})">WhatsApp Remind</button><button class="btn-green" onclick="toggleLent(${l.id})">${l.settled ? 'Reopen' : 'Mark Settled'}</button></div></div>`;
+      }).join('');
+
+      document.getElementById('bills-list').innerHTML = state.bills.map(b => `<div class="row" style="padding:6px 0;border-bottom:1px solid var(--border);"><span>${b.name}</span><strong>${fmt(b.amount)}</strong></div>`).join('');
+      document.getElementById('notes-list').innerHTML = state.notes.map(n => `<div class="muted" style="padding:6px 0;border-top:1px solid var(--border);">• ${n}</div>`).join('');
+    }
+
+    if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js').catch(()=>{}); }
+    render();
+    if (!state.settings.tutorialSeen) openTutorial();
+    else if (state.settings.pin) document.getElementById('pin-modal').classList.add('open');
+  </script>
+</body>
+</html>
